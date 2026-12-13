@@ -1,0 +1,242 @@
+{
+  "name": "Roble - Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        0
+      ],
+      "id": "2ae62765-f826-4a29-9e5b-8bf0305bc57a",
+      "name": "When chat message received",
+      "webhookId": "9f4f43e6-aae5-498d-9c7d-0f155edc71c7"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "VENTAS",
+              "description": "El cliente todavía no compró: pregunta precios, medios de pago, cuotas o costo de envío para una compra, o pide un presupuesto (incluidos pedidos grandes de empresas, hoteles u oficinas)."
+            },
+            {
+              "category": "POSVENTA",
+              "description": "El cliente ya compró: pregunta dónde está su pedido, cuándo llega o si ya salió, o consulta por una devolución, un cambio, la garantía o un producto que llegó dañado."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b9f491f5-ebc6-4537-bd74-1b1754ee0f04",
+      "name": "Clasificar Consulta"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "3f9b0768-2840-4d76-a77c-5203f621a3e9",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "scJ8HCekrDqW0Zky",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "NlAC95oWgCMrPoSr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/NlAC95oWgCMrPoSr",
+          "cachedResultName": "Roble - Worker Postventa"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [
+            "Chatinput"
+          ],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        704,
+        -64
+      ],
+      "id": "0ad1d575-3b85-459b-bc98-0f0421d52c8b",
+      "name": "Llamar a Posventa"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "puhStnBABi8SzfaZ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/puhStnBABi8SzfaZ",
+          "cachedResultName": "Roble - Worker Ventas"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatInput": "={{ $json.chatInput }}"
+          },
+          "matchingColumns": [
+            "chatInput"
+          ],
+          "schema": [
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        -192
+      ],
+      "id": "99237ce2-6b0c-47fd-9a0e-73b01c4eb713",
+      "name": "Llamar a Ventas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2c14fec-3448-4415-828f-0c6c2aebe3a6",
+              "name": "output",
+              "value": "Gracias por escribirnos. Tu consulta no es sobre una compra ni sobre un pedido, así que se la paso a Julián, de atención al cliente: te va a responder hoy mismo.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        208
+      ],
+      "id": "f4862fcd-63ba-4f49-bc95-ff326a45637a",
+      "name": "Derivar a Julián"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Clasificar Consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificar Consulta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar Consulta": {
+      "main": [
+        [
+          {
+            "node": "Llamar a Ventas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Llamar a Posventa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Derivar a Julián",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "3c39822f-b413-4012-8e7a-8793411bf488",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "363763546c945c8f2fea25f212b0f5aeb9c4e14c7eb7c44880aed477e80e491c"
+  },
+  "nodeGroups": [],
+  "id": "6NXuDjxsqj80wApU",
+  "tags": []
+}
